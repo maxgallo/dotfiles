@@ -1,5 +1,6 @@
 #!/bin/bash
-# Server setup: bash, git, vim (NERDTree, fzf), Claude Code and power on after power loss. Run from the repo root:
+# Server setup: bash, git, vim (NERDTree, fzf), Claude Code (with the machine-wide CLAUDE.md)
+# and power on after power loss. Run from the repo root:
 #   ./hosts/linuxmacmini/install.sh
 source ./utils/confirm.sh
 source ./utils/config.sh
@@ -12,8 +13,8 @@ apt_packages="git curl vim bat"
 if [ "$1" == "--remove" ] || [ "$1" == "-r" ]; then
     confirm "Are you sure you want to remove the server configuration?" || exit
 
-    echo "Removing ~/.bash_aliases, ~/.gitconfig, ~/.gitignore_global and ~/.vimrc symlinks"
-    rm -f ~/.bash_aliases ~/.gitconfig ~/.gitignore_global ~/.vimrc
+    echo "Removing ~/.bash_aliases, ~/.gitconfig, ~/.gitignore_global, ~/.vimrc and ~/.claude/CLAUDE.md symlinks"
+    rm -f ~/.bash_aliases ~/.gitconfig ~/.gitignore_global ~/.vimrc ~/.claude/CLAUDE.md
 
     echo "Removing vim-plug and the vim plugins"
     rm -rf ~/.vim/autoload/plug.vim ~/.vim/plugged
@@ -44,6 +45,10 @@ if command -v claude > /dev/null || [ -x ~/.local/bin/claude ]; then
 else
     curl -fsSL https://claude.ai/install.sh | bash
 fi
+
+logStep "Symlinking ~/.claude/CLAUDE.md (points every agent on this machine to this repo)"
+mkdir -p ~/.claude
+linkWithBackup "$host_folder/CLAUDE.md" ~/.claude/CLAUDE.md
 
 logStep "Symlinking .bash_aliases (loaded by Debian's default ~/.bashrc)"
 linkWithBackup "$host_folder/bash_aliases" ~/.bash_aliases
