@@ -10,3 +10,13 @@ alias ll='ls -al'
 # bat is installed as "batcat" on Debian (another package owns "bat")
 alias bat='batcat'
 alias cat='batcat'
+
+# nvm (installed by nvm.sh). NVM_SYMLINK_CURRENT keeps ~/.nvm/current, and so the
+# ~/.local/bin links that non-interactive shells use, on the version picked by `nvm use`
+export NVM_DIR="$HOME/.nvm"
+export NVM_SYMLINK_CURRENT=true
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && . "$NVM_DIR/bash_completion"
+
+# AWS CLI tab completion (installed by awscli.sh)
+command -v aws_completer > /dev/null && complete -C aws_completer aws
