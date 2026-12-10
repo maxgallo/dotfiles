@@ -34,6 +34,8 @@ anywhere: they don't touch the machine.
   HashiCorp's repo. Use a `.terraform-version` file to pin a project version.
 - **AWS CLI**: v2 from AWS's installer (`awscli.sh`), in `~/.local/aws-cli`. Don't use apt, pip
   or snap for it. Re-run the script to update.
-- `~/.local/bin` is on PATH for every shell: node, npm, npx, terraform, tfenv and aws are linked
-  there. `~/.bash_aliases` is only loaded by interactive shells, so don't rely on it from scripts
-  or agents.
+- **GitHub CLI**: gh from its release tarball (`gh.sh`), in `~/.local/gh`. Don't add GitHub's apt
+  repo. Re-run the script to update.
+- `~/.local/bin` is on PATH for every shell: node, npm, npx, terraform, tfenv, aws and gh are
+  linked there. `~/.bash_aliases` is only loaded by interactive shells, so don't rely on it from
+  scripts or agents.
