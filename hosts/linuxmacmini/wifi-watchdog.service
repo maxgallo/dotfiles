@@ -1,0 +1,12 @@
+# Runs once per check, started by wifi-watchdog.timer. Installed by wifi-watchdog.sh
+[Unit]
+Description=Bring the wifi back if the router is unreachable
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/wifi-watchdog-check
+RuntimeDirectory=wifi-watchdog
+RuntimeDirectoryPreserve=yes
+StateDirectory=wifi-watchdog
+# A stuck driver must not block the next checks
+TimeoutStartSec=5min

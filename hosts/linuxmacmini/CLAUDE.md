@@ -49,3 +49,7 @@ anywhere: they don't touch the machine.
   welcometorome-website, dotfiles. To add or drop one, edit `folders` in the script and re-run it; a
   new folder must be trusted first (`claude` in it once). Check with `systemctl --user status
   'claude-remote-control@*'`.
+- **Wifi**: NetworkManager, on the 5 GHz network (`wifi-5g.sh`) with the 2.4 GHz one as the fallback (`wifi.sh`). A
+  watchdog (`wifi-watchdog.sh`) reconnects when the router stops answering, then reloads the driver,
+  then **reboots the machine** after about 20 minutes, at most once every 6 hours. Before working on
+  the network, pause it with `sudo systemctl stop wifi-watchdog.timer`, and start it again after.
