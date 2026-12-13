@@ -21,6 +21,10 @@ Covers apt packages, language runtimes and version managers, global CLI tools (`
    undoes it after `confirm`.
 3. Tell the user which script you changed. Don't commit unless asked.
 
+Exception: setup that serves one project only, such as a Linux user for someone who edits that
+project, lives in that project's own (private) repository, in its `scripts/`, and is described in
+its CLAUDE.md. Look there too before assuming something on this machine is unmanaged.
+
 If the request is urgent or the script would be overkill, ask the user instead of skipping this.
 
 Project-local installs (`npm install` inside a project, a Python venv, `terraform init`) are fine
@@ -39,3 +43,9 @@ anywhere: they don't touch the machine.
 - `~/.local/bin` is on PATH for every shell: node, npm, npx, terraform, tfenv, aws and gh are
   linked there. `~/.bash_aliases` is only loaded by interactive shells, so don't rely on it from
   scripts or agents.
+- **Claude Remote Control**: one always-on chat per folder in the Claude app (`remote-control.sh`),
+  as systemd user services `claude-remote-control@<folder>` from `claude-remote-control@.service`,
+  in auto permission mode, with linger on. Folders (in `~/github/maxgallo`): folio,
+  welcometorome-website, dotfiles. To add or drop one, edit `folders` in the script and re-run it; a
+  new folder must be trusted first (`claude` in it once). Check with `systemctl --user status
+  'claude-remote-control@*'`.
