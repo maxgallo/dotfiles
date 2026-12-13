@@ -11,3 +11,9 @@
 # Last, so it overrides the [user] of the shared config.
 [include]
     path = ~/.gitconfig.local
+[credential "https://github.com"]
+	helper = 
+	helper = !/home/max/.local/bin/gh auth git-credential
+[credential "https://gist.github.com"]
+	helper = 
+	helper = !/home/max/.local/bin/gh auth git-credential
