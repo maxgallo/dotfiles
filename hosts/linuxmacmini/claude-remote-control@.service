@@ -1,0 +1,17 @@
+# Claude Remote Control for one folder, so its chat shows up in the Claude app (iOS / claude.ai/code).
+# The instance name is a folder in ~/github/maxgallo: claude-remote-control@folio runs in
+# ~/github/maxgallo/folio. Installed and enabled by remote-control.sh.
+[Unit]
+Description=Claude Remote Control (%i)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=%h/github/maxgallo/%i
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/.local/bin/claude remote-control --name %i --permission-mode auto
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target

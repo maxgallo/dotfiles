@@ -1,0 +1,107 @@
+#!/bin/bash
+# Bring the wifi back when the router stops answering. Run every minute by wifi-watchdog.timer,
+# installed by hosts/linuxmacmini/wifi-watchdog.sh in the dotfiles repo (edit it there).
+# Counting from the first failed check:
+#   1 min: reconnect, on every check from then on
+#   5 min: reload the wl driver, then reconnect (again every 30 min)
+#  20 min: reboot, at most once every 6 hours
+# Why: after a failed handshake NetworkManager waits for a new password and never retries by itself.
+
+router=192.168.9.1
+interface=wlp2s0
+connections="wifi-5g wifi" # in order of preference
+
+reconnect_after=60
+reload_after=300
+reload_every=1800
+reboot_after=1200
+reboot_every=21600
+
+# Set by systemd (RuntimeDirectory and StateDirectory): the first is emptied by a reboot, the second isn't
+down_since_file="${RUNTIME_DIRECTORY:?}/down-since"
+last_reload_file="$RUNTIME_DIRECTORY/last-reload"
+last_reboot_file="${STATE_DIRECTORY:?}/last-reboot"
+
+read_number() {
+    local value
+    value=$(cat "$1" 2> /dev/null)
+    [[ "$value" =~ ^[0-9]+$ ]] && echo "$value"
+}
+
+reconnect() {
+    local connection
+    for connection in $connections; do
+        echo "connecting to $connection"
+        timeout 60 nmcli --wait 45 connection up "$connection" ifname "$interface" && return
+    done
+    return 1
+}
+
+reload_driver() {
+    echo "reloading the wl driver"
+    timeout 30 modprobe -r wl
+    sleep 2
+    timeout 30 modprobe wl
+    timeout 10 udevadm settle
+    # Wait for NetworkManager to pick the interface up again
+    for _ in 1 2 3 4 5 6 7 8 9 10; do
+        nmcli -g GENERAL.STATE device show "$interface" 2> /dev/null | grep -qE '^(30|100) ' && break
+        sleep 2
+    done
+}
+
+reboot_allowed() {
+    local last since
+    if pgrep -x dpkg > /dev/null; then
+        echo "not rebooting: dpkg is running"
+        return 1
+    fi
+    last=$(read_number "$last_reboot_file")
+    [ -z "$last" ] && return 0
+    since=$(($(date +%s) - last))
+    # Negative if the clock moved back: don't let that block reboots forever
+    [ "$since" -lt 0 ] || [ "$since" -ge "$reboot_every" ]
+}
+
+# Seconds since boot, so clock changes don't matter
+now=$(cut -d. -f1 /proc/uptime)
+down_since=$(read_number "$down_since_file")
+
+# Through any interface, so it does nothing if the mini is on ethernet
+if ping -c 3 -W 2 "$router" > /dev/null 2>&1; then
+    [ -n "$down_since" ] && echo "router reachable again after $((now - down_since))s"
+    rm -f "$down_since_file" "$last_reload_file"
+    exit 0
+fi
+
+if [ -z "$down_since" ]; then
+    echo "router unreachable"
+    echo "$now" > "$down_since_file"
+    exit 0
+fi
+
+down_for=$((now - down_since))
+echo "router unreachable for ${down_for}s"
+
+if [ "$down_for" -ge "$reboot_after" ] && reboot_allowed; then
+    # Without a record of this reboot it could loop, so no record, no reboot
+    if date +%s > "$last_reboot_file" && sync "$last_reboot_file"; then
+        echo "rebooting"
+        systemctl reboot -i
+        exit
+    fi
+    echo "not rebooting: can't write $last_reboot_file"
+fi
+
+if [ "$down_for" -ge "$reload_after" ]; then
+    last_reload=$(read_number "$last_reload_file")
+    if [ -z "$last_reload" ] || [ $((now - last_reload)) -ge "$reload_every" ]; then
+        echo "$now" > "$last_reload_file"
+        reload_driver
+    fi
+fi
+
+if [ "$down_for" -ge "$reconnect_after" ]; then
+    reconnect || echo "couldn't reconnect, trying again in a minute"
+fi
+exit 0
